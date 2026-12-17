@@ -1,0 +1,9 @@
+# Build intermediates
+mpc-daemon/build/
+mpc-daemon/src/web_ui.h
+android-app/build-cli/
+android-app/mpc-ekran-debug.jks
+android-app/.gradle/
+android-app/app/build/
+*.swp
+.DS_Store

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101216">
+<title>MPC Ekran</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:root{
+  --bg:#0d0f13;--panel:#161920;--panel2:#1e222c;--border:#2c3240;
+  --text:#eef1f6;--muted:#8a93a6;--red:#e52b3b;--red-glow:rgba(229,43,59,.35);
+  --green:#27c96f;--amber:#f5a623;
+}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
+.app{display:flex;flex-direction:column;width:100%;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--border);gap:8px;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.08em;font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red-glow)}
+.dot.ok{background:var(--green);box-shadow:0 0 8px rgba(39,201,111,.5)}
+.dot.warn{background:var(--amber);box-shadow:0 0 8px rgba(245,166,35,.5)}
+.status-txt{font-size:11px;color:var(--muted);font-weight:600}
+.top-actions{display:flex;gap:6px}
+.tbtn{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.tbtn:active,.tbtn.active{background:var(--red);border-color:var(--red)}
+
+.workspace{flex:1;display:flex;min-height:0;padding:10px;gap:10px;align-items:stretch;justify-content:center}
+.fader-col{width:68px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;flex-shrink:0}
+.fader-track{flex:1;width:36px;background:#0a0c10;border:1px solid var(--border);border-radius:10px;position:relative;overflow:hidden;touch-action:none}
+.fader-fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(229,43,59,.55),rgba(229,43,59,.18));pointer-events:none}
+.fader-cap{position:absolute;left:2px;right:2px;height:26px;background:linear-gradient(#42495a,#272c38);border:1px solid #596278;border-radius:6px;transform:translateY(50%);pointer-events:none;display:flex;align-items:center;justify-content:center}
+.fader-cap::after{content:"";width:70%;height:2px;background:var(--red);border-radius:2px}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.val{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
+
+.center-col{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
+.b-row{width:100%;max-width:640px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex-shrink:0}
+.b-btn{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;height:42px;font-size:14px;font-weight:800;letter-spacing:.08em;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.b-btn:active,.b-btn.down{background:var(--red);border-color:#ff5463;box-shadow:0 0 14px var(--red-glow)}
+
+.screen-wrap{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;background:#050608;border:2px solid var(--border);border-radius:12px;position:relative;overflow:hidden;touch-action:none}
+.screen-wrap img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.screen-wrap.smooth img{image-rendering:auto}
+.screen-hint{position:absolute;bottom:6px;right:8px;font-size:10px;color:rgba(255,255,255,.35);pointer-events:none}
+
+.right-col{width:176px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex-shrink:0}
+.knobs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.knob-box{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:6px 2px;touch-action:none}
+.knob-dial{width:42px;height:42px;position:relative}
+.knob-dial svg{width:100%;height:100%;display:block}
+.enc-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:10px}
+.enc-wheel{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#343a49,#181b23 70%);border:2px solid #485064;display:flex;align-items:center;justify-content:center;position:relative;touch-action:none;box-shadow:inset 0 2px 6px rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.45)}
+.enc-wheel.down{border-color:var(--red);box-shadow:0 0 18px var(--red-glow)}
+.enc-dot{position:absolute;top:10px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.enc-push-lbl{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.enc-step-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.step-btn{background:#12151c;color:var(--text);border:1px solid var(--border);border-radius:8px;height:36px;font-size:16px;font-weight:800;cursor:pointer}
+.step-btn:active{background:var(--red);border-color:var(--red)}
+
+/* Portrait layout (Xiaomi 17T Pro vertical) */
+@media (orientation:portrait){
+  .workspace{flex-direction:column;padding:8px;gap:8px}
+  .fader-col{order:3;width:100%;height:62px;flex-direction:row;padding:8px 12px}
+  .fader-track{height:34px;width:auto;flex:1}
+  .fader-fill{top:0;bottom:0;left:0;right:auto;background:linear-gradient(to right,rgba(229,43,59,.55),rgba(229,43,59,.18))}
+  .fader-cap{top:2px;bottom:2px;left:auto;right:auto;width:26px;height:auto;transform:translateX(-50%)}
+  .fader-cap::after{width:2px;height:70%}
+  .center-col{order:1;flex:1;min-height:210px}
+  .right-col{order:2;width:100%;flex-direction:row;align-items:center;padding:8px}
+  .knobs-grid{flex:1}
+  .enc-box{width:136px;flex:none;padding:8px}
+  .enc-wheel{width:68px;height:68px}
+}
+
+/* Pure screen mode */
+.app.screen-only .fader-col,.app.screen-only .right-col,.app.screen-only .b-row{display:none}
+.app.screen-only .workspace{padding:4px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="dot" id="dot"></span>
+      <span>MPC EKRAN</span>
+      <span class="status-txt" id="statusTxt">Spajanje...</span>
+    </div>
+    <div class="top-actions">
+      <button class="tbtn" id="btnControls">Kontrole</button>
+      <button class="tbtn" id="btnSharp">Oštro</button>
+      <button class="tbtn" id="btnFs">Full</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="fader-col">
+      <span class="lbl">Fader</span>
+      <div class="fader-track" id="faderTrack">
+        <div class="fader-fill" id="faderFill"></div>
+        <div class="fader-cap" id="faderCap"></div>
+      </div>
+      <span class="val" id="faderVal">100</span>
+    </div>
+
+    <div class="center-col">
+      <div class="b-row">
+        <button class="b-btn" data-btn="b1">B1</button>
+        <button class="b-btn" data-btn="b2">B2</button>
+        <button class="b-btn" data-btn="b3">B3</button>
+      </div>
+      <div class="screen-wrap" id="screenWrap">
+        <img id="screenImg" alt="MPC Sample Ekran">
+        <span class="screen-hint">Povuci = Enkoder · Tap = Klik</span>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="knobs-grid">
+        <div class="knob-box" data-cc="k1"><span class="lbl">K1</span><div class="knob-dial" id="dial-k1"></div><span class="val" id="val-k1">64</span></div>
+        <div class="knob-box" data-cc="k2"><span class="lbl">K2</span><div class="knob-dial" id="dial-k2"></div><span class="val" id="val-k2">64</span></div>
+        <div class="knob-box" data-cc="k3"><span class="lbl">K3</span><div class="knob-dial" id="dial-k3"></div><span class="val" id="val-k3">64</span></div>
+      </div>
+
+      <div class="enc-box">
+        <span class="lbl">Enkoder</span>
+        <div class="enc-wheel" id="encWheel">
+          <div class="enc-dot" id="encDot"></div>
+          <span class="enc-push-lbl">PUSH</span>
+        </div>
+        <div class="enc-step-row">
+          <button class="step-btn" id="encMinus">◀</button>
+          <button class="step-btn" id="encPlus">▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const img = document.getElementById('screenImg');
+  const dot = document.getElementById('dot');
+  const statusTxt = document.getElementById('statusTxt');
+  const appEl = document.getElementById('app');
+  const screenWrap = document.getElementById('screenWrap');
+
+  const ccVals = { k1: 64, k2: 64, k3: 64, fader: 100 };
+  const ccSentAt = { k1: 0, k2: 0, k3: 0, fader: 0 };
+
+  function api(path) {
+    fetch(path, { cache: 'no-store' }).catch(() => {});
+  }
+
+  function startStream() {
+    img.src = '/stream?fps=20&t=' + Date.now();
+  }
+  img.onerror = () => setTimeout(startStream, 1200);
+  startStream();
+
+  async function pollStatus() {
+    try {
+      const r = await fetch('/api/status', { cache: 'no-store' });
+      const d = await r.json();
+      if (d.ok) {
+        dot.className = 'dot ' + (d.hooked ? 'ok' : 'warn');
+        statusTxt.textContent = d.hooked ? ('Spojeno · ' + d.w + '×' + d.h) : 'Samo ekran (čeka MIDI)';
+        ['k1','k2','k3','fader'].forEach(k => {
+          if (typeof d[k] === 'number' && Date.now() - ccSentAt[k] > 800) {
+            ccVals[k] = d[k];
+            if (k === 'fader') renderFader(); else renderKnob(k);
+          }
+        });
+      }
+    } catch {
+      dot.className = 'dot';
+      statusTxt.textContent = 'Čeka MPC Sample...';
+    }
+  }
+  pollStatus();
+  setInterval(pollStatus, 2500);
+
+  /* Topbar buttons */
+  document.getElementById('btnControls').onclick = (e) => {
+    const off = appEl.classList.toggle('screen-only');
+    e.target.classList.toggle('active', off);
+  };
+  document.getElementById('btnSharp').onclick = (e) => {
+    const sm = screenWrap.classList.toggle('smooth');
+    e.target.textContent = sm ? 'Glatko' : 'Oštro';
+  };
+  document.getElementById('btnFs').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  };
+
+  /* B1, B2, B3 press & hold */
+  document.querySelectorAll('[data-btn]').forEach(btn => {
+    const id = btn.dataset.btn;
+    const down = (e) => { e.preventDefault(); btn.classList.add('down'); api('/api/btn?id=' + id + '&state=down'); };
+    const up = (e) => { e.preventDefault(); if (!btn.classList.contains('down')) return; btn.classList.remove('down'); api('/api/btn?id=' + id + '&state=up'); };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerleave', up);
+  });
+
+  /* Knobs K1..K3 */
+  function renderKnob(id) {
+    const v = ccVals[id];
+    document.getElementById('val-' + id).textContent = v;
+    const angle = -135 + (v / 127) * 270;
+    const dial = document.getElementById('dial-' + id);
+    const pct = v / 127;
+    const dash = 94.25;
+    const off = dash * (1 - pct * 0.75);
+    dial.innerHTML =
+      `<svg viewBox="0 0 44 44">
+        <circle cx="22" cy="22" r="15" fill="#11141a" stroke="#2c3240" stroke-width="4" stroke-dasharray="70.7 94.25" transform="rotate(135 22 22)" stroke-linecap="round"/>
+        <circle cx="22" cy="22" r="15" fill="none" stroke="#e52b3b" stroke-width="4" stroke-dasharray="${(70.7*pct).toFixed(1)} 94.25" transform="rotate(135 22 22)" stroke-linecap="round"/>
+        <line x1="22" y1="22" x2="22" y2="9" stroke="#eef1f6" stroke-width="2.5" stroke-linecap="round" transform="rotate(${angle.toFixed(1)} 22 22)"/>
+      </svg>`;
+  }
+
+  function sendCC(id, v) {
+    v = Math.max(0, Math.min(127, Math.round(v)));
+    if (v === ccVals[id]) return;
+    ccVals[id] = v;
+    const now = Date.now();
+    if (now - ccSentAt[id] >= 25) {
+      ccSentAt[id] = now;
+      api('/api/cc?id=' + id + '&val=' + v);
+    }
+    if (id === 'fader') renderFader(); else renderKnob(id);
+  }
+
+  document.querySelectorAll('.knob-box').forEach(box => {
+    const id = box.dataset.cc;
+    renderKnob(id);
+    let startY = 0, startV = 0, active = false;
+    box.addEventListener('pointerdown', e => {
+      e.preventDefault(); box.setPointerCapture(e.pointerId);
+      active = true; startY = e.clientY; startV = ccVals[id];
+    });
+    box.addEventListener('pointermove', e => {
+      if (!active) return;
+      const dy = startY - e.clientY;
+      sendCC(id, startV + dy * 0.65);
+    });
+    const end = () => {
+      if (!active) return;
+      active = false;
+      ccSentAt[id] = Date.now();
+      api('/api/cc?id=' + id + '&val=' + ccVals[id]);
+    };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+  });
+
+  /* Fader (vertical in landscape, horizontal in portrait) */
+  const fTrack = document.getElementById('faderTrack');
+  const fFill = document.getElementById('faderFill');
+  const fCap = document.getElementById('faderCap');
+  const fVal = document.getElementById('faderVal');
+
+  function renderFader() {
+    const pct = (ccVals.fader / 127) * 100;
+    fVal.textContent = ccVals.fader;
+    const isPortrait = window.matchMedia('(orientation:portrait)').matches;
+    if (isPortrait) {
+      fFill.style.width = pct + '%'; fFill.style.height = '100%';
+      fCap.style.left = pct + '%'; fCap.style.bottom = '';
+    } else {
+      fFill.style.height = pct + '%'; fFill.style.width = '100%';
+      fCap.style.bottom = pct + '%'; fCap.style.left = '';
+    }
+  }
+  renderFader();
+  window.addEventListener('resize', renderFader);
+
+  let fActive = false;
+  function updateFaderFromEvent(e) {
+    const r = fTrack.getBoundingClientRect();
+    const isPortrait = window.matchMedia('(orientation:portrait)').matches;
+    const ratio = isPortrait ? ((e.clientX - r.left) / r.width) : (1 - (e.clientY - r.top) / r.height);
+    sendCC('fader', ratio * 127);
+  }
+  fTrack.addEventListener('pointerdown', e => { e.preventDefault(); fTrack.setPointerCapture(e.pointerId); fActive = true; updateFaderFromEvent(e); });
+  fTrack.addEventListener('pointermove', e => { if (fActive) updateFaderFromEvent(e); });
+  const fEnd = () => { if (!fActive) return; fActive = false; ccSentAt.fader = Date.now(); api('/api/cc?id=fader&val=' + ccVals.fader); };
+  fTrack.addEventListener('pointerup', fEnd);
+  fTrack.addEventListener('pointercancel', fEnd);
+
+  /* Encoder wheel (drag to turn, tap to push) + step buttons */
+  let encAngle = 0;
+  const encWheel = document.getElementById('encWheel');
+  function stepEncoder(delta) {
+    encAngle += delta * 18;
+    encWheel.style.transform = `rotate(${encAngle}deg)`;
+    api('/api/enc?delta=' + delta);
+  }
+  document.getElementById('encMinus').onclick = () => stepEncoder(-1);
+  document.getElementById('encPlus').onclick = () => stepEncoder(1);
+
+  let ewActive = false, ewMoved = false, ewX = 0, ewY = 0, ewAcc = 0;
+  encWheel.addEventListener('pointerdown', e => {
+    e.preventDefault(); encWheel.setPointerCapture(e.pointerId);
+    ewActive = true; ewMoved = false; ewX = e.clientX; ewY = e.clientY; ewAcc = 0;
+    encWheel.classList.add('down');
+  });
+  encWheel.addEventListener('pointermove', e => {
+    if (!ewActive) return;
+    const d = (e.clientX - ewX) - (e.clientY - ewY);
+    ewX = e.clientX; ewY = e.clientY;
+    ewAcc += d;
+    if (Math.abs(ewAcc) >= 16) {
+      const steps = Math.trunc(ewAcc / 16);
+      ewAcc -= steps * 16;
+      ewMoved = true;
+      stepEncoder(steps);
+    }
+  });
+  const ewEnd = () => {
+    if (!ewActive) return;
+    ewActive = false;
+    encWheel.classList.remove('down');
+    if (!ewMoved) api('/api/btn?id=enc&state=tap');
+  };
+  encWheel.addEventListener('pointerup', ewEnd);
+  encWheel.addEventListener('pointercancel', ewEnd);
+
+  /* Direct screen touch: swipe = encoder turn, tap = encoder push */
+  let scActive = false, scMoved = false, scX = 0, scY = 0, scAcc = 0;
+  screenWrap.addEventListener('pointerdown', e => {
+    e.preventDefault(); screenWrap.setPointerCapture(e.pointerId);
+    scActive = true; scMoved = false; scX = e.clientX; scY = e.clientY; scAcc = 0;
+  });
+  screenWrap.addEventListener('pointermove', e => {
+    if (!scActive) return;
+    const d = (e.clientX - scX) + (e.clientY - scY);
+    scX = e.clientX; scY = e.clientY;
+    scAcc += d;
+    if (Math.abs(scAcc) >= 22) {
+      const steps = Math.trunc(scAcc / 22);
+      scAcc -= steps * 22;
+      scMoved = true;
+      stepEncoder(steps);
+    }
+  });
+  const scEnd = () => {
+    if (!scActive) return;
+    scActive = false;
+    if (!scMoved) api('/api/btn?id=enc&state=tap');
+  };
+  screenWrap.addEventListener('pointerup', scEnd);
+  screenWrap.addEventListener('pointercancel', scEnd);
+})();
+</script>
+</body>
+</html>
