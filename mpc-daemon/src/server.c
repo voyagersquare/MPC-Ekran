@@ -290,7 +290,7 @@ static void *client_thread(void *arg)
             ekran_surface_get_cc_state(&k1, &k2, &k3, &fader);
             char body[512];
             int blen = snprintf(body, sizeof(body),
-                "{\"ok\":true,\"version\":\"1.0.0\",\"w\":%d,\"h\":%d,"
+                "{\"ok\":true,\"version\":\"1.0.1\",\"w\":%d,\"h\":%d,"
                 "\"capture\":\"%s\",\"hooked\":%s,\"hook_mode\":\"%s\","
                 "\"injected\":%lu,\"k1\":%d,\"k2\":%d,\"k3\":%d,\"fader\":%d}",
                 atomic_load(&g_last_w), atomic_load(&g_last_h),
